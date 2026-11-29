@@ -62,6 +62,22 @@ Avec `DEMO_LOGIN="true"` dans `.env`, la page de connexion affiche deux boutons 
 pour se connecter en un clic. **Ne jamais l'activer sur le site réel du club.**
 Le seed **efface la base** et refuse de s'exécuter en production (sauf `ALLOW_DEMO_SEED=true`).
 
+En mode démonstration, les deux comptes des boutons (Claire Martin et Marc Dubois) sont **protégés** : impossible de
+changer leur mot de passe, leur e-mail, leur rôle ou de les désactiver, pour qu'une fausse manipulation pendant une
+présentation ne casse pas la connexion rapide (`src/lib/demo-accounts.ts`). Leur prénom et nom restent modifiables.
+
+### Démo en ligne : remise à zéro
+
+Les sorties « en cours » et les statistiques du mois sont calculées par rapport au moment du seed : il faut donc
+réinitialiser la base de démo **le jour de la présentation**.
+
+```bash
+cp .env.demo.example .env.demo   # une seule fois : adresses Neon de la démo + SEED_ADMIN_PASSWORD (identique à Vercel)
+npm run demo:reset               # migrations + seed sur la base de .env.demo, après confirmation (« oui »)
+```
+
+Le script lit uniquement `.env.demo` (ignoré par git), jamais `.env`, et affiche la base visée avant d'effacer quoi que ce soit.
+
 ### Mode démonstration du tableau de bord
 
 Pour présenter l'application, on peut simuler l'heure et le vent en ajoutant des paramètres à l'adresse du

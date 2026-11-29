@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { CLUB } from "@/lib/club";
 import { ClubLogo } from "@/components/layout/club-logo";
 import { getCurrentUser } from "@/lib/auth/session";
+import { DEMO_ADMIN_EMAIL, DEMO_MEMBER_EMAIL } from "@/lib/demo-accounts";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Connexion" };
@@ -14,8 +15,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const demoAccounts =
     process.env.DEMO_LOGIN === "true" && demoPassword
       ? [
-          { label: "Administrateur", who: "Claire Martin", email: "admin@aviron.example", password: process.env.SEED_ADMIN_PASSWORD ?? demoPassword },
-          { label: "Membre", who: "Marc Dubois", email: "marc.dubois@aviron.example", password: demoPassword },
+          { label: "Administrateur", who: "Claire Martin", email: DEMO_ADMIN_EMAIL, password: process.env.SEED_ADMIN_PASSWORD ?? demoPassword },
+          { label: "Membre", who: "Marc Dubois", email: DEMO_MEMBER_EMAIL, password: demoPassword },
         ]
       : [];
   return (

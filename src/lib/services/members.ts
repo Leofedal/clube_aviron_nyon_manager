@@ -3,6 +3,7 @@ import { DomainError } from "@/lib/errors";
 import { canManageMembers, type Actor } from "@/lib/permissions";
 import { memberSchema, type MemberInput } from "@/lib/validation/admin";
 import { generateTemporaryPassword, hashPassword, verifyPassword } from "@/lib/auth/password";
+import { DEMO_ACCOUNT_LOCKED_MESSAGE, isProtectedDemoAccount } from "@/lib/demo-accounts";
 import { writeAudit } from "./audit";
 
 const publicUser = {
@@ -72,6 +73,12 @@ export async function updateMember(actor: Actor, userId: string, input: MemberIn
   return prisma.$transaction(async (tx) => {
     const before = await tx.user.findUnique({ where: { id: userId }, select: publicUser });
     if (!before) throw new DomainError("NOT_FOUND", "Membre introuvable.");
+    if (
+      isProtectedDemoAccount(before.email) &&
+      (data.email !== before.email || data.role !== before.role || !data.isActive)
+    ) {
+      throw new DomainError("FORBIDDEN", DEMO_ACCOUNT_LOCKED_MESSAGE);
+    }
     if (before.role === "ADMIN" && data.role !== "ADMIN") {
       const admins = await tx.user.count({ where: { role: "ADMIN", isActive: true } });
       if (admins <= 1) throw new DomainError("VALIDATION", "Le club doit conserver au moins un administrateur actif.");
@@ -101,6 +108,9 @@ export async function updateMember(actor: Actor, userId: string, input: MemberIn
 
 export async function resetMemberPassword(actor: Actor, userId: string) {
   assertAdmin(actor);
+  const target = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (!target) throw new DomainError("NOT_FOUND", "Membre introuvable.");
+  if (isProtectedDemoAccount(target.email)) throw new DomainError("FORBIDDEN", DEMO_ACCOUNT_LOCKED_MESSAGE);
   const temporaryPassword = generateTemporaryPassword();
   const passwordHash = await hashPassword(temporaryPassword);
   await prisma.$transaction(async (tx) => {
@@ -113,6 +123,7 @@ export async function resetMemberPassword(actor: Actor, userId: string) {
 
 export async function changeOwnPassword(userId: string, currentPassword: string, newPassword: string) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (user && isProtectedDemoAccount(user.email)) throw new DomainError("FORBIDDEN", DEMO_ACCOUNT_LOCKED_MESSAGE);
   if (!user || !(await verifyPassword(currentPassword, user.passwordHash))) {
     throw new DomainError("VALIDATION", "Mot de passe actuel incorrect.");
   }
